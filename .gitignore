@@ -1,0 +1,5 @@
+/vendor/
+/data/
+/out/
+.phpunit.cache/
+.phpunit.result.cache

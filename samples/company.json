@@ -1,0 +1,15 @@
+{
+  "legalName": "Desert Bloom Trading LLC",
+  "trn": "100123456700003",
+  "tradeLicence": "CN-1234567",
+  "legalIdType": "TL",
+  "legalIdAuthority": "Dubai DET",
+  "street": "Office 1204, Bay Square Building 3",
+  "city": "Dubai",
+  "emirate": "DXB",
+  "countryCode": "AE",
+  "email": "accounts@desertbloom.example",
+  "defaultPaymentMeans": "30",
+  "defaultPaymentTermsDays": "30",
+  "freeZone": false
+}

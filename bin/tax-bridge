@@ -1,0 +1,103 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Command line check, for accountants and for testing without the web screens.
+ *
+ *   bin/tax-bridge check <file.csv|xlsx> [--company=samples/company.json] [--preset=zoho_books|xero|tallyprime] [--xml-dir=out] [--json]
+ *
+ * Reads the file, matches columns automatically, fills in what it safely can, checks every
+ * invoice against the PINT AE rule pack and, with --xml-dir, writes XML for the ones that pass.
+ * Nothing is sent anywhere. Exit code 0 = all ready, 1 = some need fixes, 2 = usage error.
+ */
+
+use TaxBridge\Domain\Company;
+use TaxBridge\Enrich\Enricher;
+use TaxBridge\Enrich\MemoryBuyerDirectory;
+use TaxBridge\Import\ColumnMapper;
+use TaxBridge\Import\InvoiceAssembler;
+use TaxBridge\Import\TableReader;
+use TaxBridge\Validation\Context;
+use TaxBridge\Validation\Finding;
+use TaxBridge\Validation\Validator;
+use TaxBridge\Xml\StructuralGate;
+use TaxBridge\Xml\UblWriter;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$args = array_slice($argv, 1);
+$opts = [];
+$pos = [];
+foreach ($args as $a) {
+    if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $a, $m)) {
+        $opts[$m[1]] = $m[2] ?? true;
+    } else {
+        $pos[] = $a;
+    }
+}
+if (($pos[0] ?? '') !== 'check' || !isset($pos[1])) {
+    fwrite(STDERR, "Usage: bin/tax-bridge check <file> [--company=file.json] [--preset=name] [--xml-dir=dir] [--json]\n");
+    exit(2);
+}
+$file = $pos[1];
+if (!is_file($file)) {
+    fwrite(STDERR, "File not found: $file\n");
+    exit(2);
+}
+$companyFile = $opts['company'] ?? dirname(__DIR__) . '/samples/company.json';
+$company = Company::fromArray((array) json_decode((string) file_get_contents($companyFile), true));
+
+$table = (new TableReader())->read($file, basename($file));
+$mapper = new ColumnMapper();
+$preset = is_string($opts['preset'] ?? null) ? $opts['preset'] : $mapper->detectPreset($table['headers']);
+$mapping = $mapper->suggest($table['headers'], $table['rows'], $preset);
+$invoices = (new InvoiceAssembler())->assemble($table, $mapping);
+
+$directory = new MemoryBuyerDirectory();
+$enricher = new Enricher($company, $directory);
+$validator = new Validator();
+$writer = new UblWriter();
+$gate = new StructuralGate();
+$ctx = new Context($company, $directory);
+$xmlDir = is_string($opts['xml-dir'] ?? null) ? rtrim($opts['xml-dir'], '/') : null;
+if ($xmlDir !== null && !is_dir($xmlDir)) {
+    mkdir($xmlDir, 0775, true);
+}
+
+$report = [];
+$notReady = 0;
+foreach ($invoices as $inv) {
+    $enricher->enrich($inv);
+    $findings = $validator->validate($inv, $ctx);
+    $status = Validator::statusFor($findings);
+    $xmlFile = null;
+    if ($status === 'ready' && $xmlDir !== null) {
+        $xml = $writer->write($inv);
+        $findings = array_merge($findings, $gate->check($xml));
+        $status = Validator::statusFor($findings);
+        if ($status === 'ready') {
+            $xmlFile = $xmlDir . '/' . preg_replace('/[^A-Za-z0-9._-]+/', '_', $inv->number) . '.xml';
+            file_put_contents($xmlFile, $xml);
+        }
+    }
+    if ($status !== 'ready') {
+        $notReady++;
+    }
+    $report[] = ['number' => $inv->number, 'status' => $status, 'total' => $inv->taxInclusive, 'currency' => $inv->currency,
+        'xml' => $xmlFile, 'findings' => array_map(fn (Finding $f) => $f->toArray(), $findings)];
+}
+
+if (isset($opts['json'])) {
+    echo json_encode(['file' => $file, 'preset' => $preset, 'rules' => $validator->version(), 'invoices' => $report], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
+} else {
+    echo basename($file) . ': ' . count($invoices) . ' documents, ' . (count($invoices) - $notReady) . " ready, $notReady to fix" . ($preset ? " (layout: $preset)" : '') . "\n";
+    foreach ($report as $r) {
+        echo "\n" . str_pad($r['number'] ?: '(no number)', 20) . ' ' . strtoupper($r['status']) . '  ' . $r['currency'] . ' ' . $r['total'] . ($r['xml'] ? '  -> ' . $r['xml'] : '') . "\n";
+        foreach ($r['findings'] as $f) {
+            echo '  ' . ($f['severity'] === 'warning' ? 'check' : 'FIX  ') . ' ' . $f['message'] . ' [' . $f['ruleId'] . "]\n";
+        }
+    }
+}
+exit($notReady ? 1 : 0);

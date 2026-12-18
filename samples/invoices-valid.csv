@@ -1,0 +1,7 @@
+Invoice Number,Invoice Date,Customer Name,Customer TRN,Billing Address,Billing City,Emirate,Country,Currency,Exchange Rate,Item Name,Description,Quantity,Unit,Unit Price,Discount,VAT Category,VAT %,VAT Amount,Line Amount,Exemption Code,Exemption Reason,Document Type,Original Invoice,Original Invoice Date,Credit Reason,Credit Reason Code
+INV-2026-0101,15/12/2026,Falcon Logistics LLC,100987654300003,Warehouse 7 Al Quoz 3,Dubai,Dubai,UAE,AED,,Pallet racking,Heavy duty pallet racking bay,4,pcs,1250.00,,Standard,5,250.00,5000.00,,,Invoice,,,,
+INV-2026-0101,,,,,,,,,,Installation,Racking installation service,1,each,800.00,50.00,Standard,5,37.50,750.00,,,,,,,
+INV-2026-0102,16/12/2026,Oasis Clinics FZ LLC,100555444300003,Building 64 Dubai Healthcare City,Dubai,DXB,AE,AED,,Exam gloves,Nitrile exam gloves box of 100,20,box,35.00,,Standard,5,35.00,700.00,,,Invoice,,,,
+INV-2026-0102,,,,,,,,,,Residential lease,Staff flat rent December,1,month,6000.00,,Exempt,0,0.00,6000.00,VATEX-AE-RESIDENTIAL,Residential building lease,,,,,
+INV-2026-0103,17/12/2026,Gulf Petro Supplies LLC,100222333400003,Plot 12 Musaffah M-26,Abu Dhabi,Abu Dhabi,United Arab Emirates,USD,3.6725,Consulting,Supply chain consulting December,10,hour,150.00,,Standard,5,75.00,1500.00,,,Invoice,,,,
+CN-2026-0007,18/12/2026,Falcon Logistics LLC,100987654300003,Warehouse 7 Al Quoz 3,Dubai,Dubai,UAE,AED,,Pallet racking,Volume discount on December racking orders,1,pcs,1250.00,,Standard,5,62.50,1250.00,,,Credit note,INV-2026-0101,15/12/2026,Volume discount on December orders,VD

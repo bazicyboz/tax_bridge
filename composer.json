@@ -1,0 +1,36 @@
+{
+    "name": "tax-bridge/tax-bridge",
+    "description": "tax-bridge prototype: spreadsheet to UAE PINT AE e-invoices, checked before they go to an accredited service provider",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo_sqlite": "*",
+        "ext-dom": "*",
+        "brick/math": "^0.12",
+        "phpoffice/phpspreadsheet": "^3.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "TaxBridge\\": "src/"
+        },
+        "files": [
+            "src/Web/helpers.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TaxBridge\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "serve": "php -S localhost:8080 -t public"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
